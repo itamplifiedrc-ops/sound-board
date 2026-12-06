@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8ef">
+<title>Event Soundboard</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Loading / start screen -->
+<div id="loader" class="loader">
+  <div class="loader-card">
+    <div class="loader-emoji">🎉</div>
+    <h1>Event Soundboard</h1>
+    <p id="loadText">Inihahanda ang mga tunog…</p>
+    <div class="bar"><span id="loadBar"></span></div>
+    <button id="startBtn" class="start" disabled>Naghahanda…</button>
+    <p class="tip">💡 Para walang delay: gumamit ng speaker na <b>naka-kable</b> (AUX / USB / HDMI).
+      Ang Bluetooth speaker ay may sariling delay na hindi kayang ayusin ng website.</p>
+  </div>
+</div>
+
+<div class="sticky">
+  <header class="top">
+    <div class="brand">
+      <span class="logo">🎉</span>
+      <div>
+        <h1 id="title" contenteditable="true" spellcheck="false" title="I-click para palitan ang pangalan">Event Soundboard</h1>
+        <p class="sub">Para sa mga bata · charity event</p>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="search"><span aria-hidden="true">🔍</span>
+        <input id="search" type="search" placeholder="Hanapin ang tunog…  ( / )" autocomplete="off">
+      </label>
+      <label class="vol" title="Lakas ng tunog"><span aria-hidden="true">🔊</span>
+        <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume">
+        <b id="volVal">80%</b>
+      </label>
+      <button id="addBtn" class="btn add">＋ Magdagdag ng Tunog</button>
+      <button id="menuBtn" class="btn icon" title="Settings at Tulong" aria-label="Settings">⚙️</button>
+      <button id="stopAll" class="btn stop" title="Ihinto ang lahat ng tunog (Esc o Space)">⏹ STOP <small>Esc</small></button>
+    </div>
+  </header>
+  <nav id="catNav" class="catnav" aria-label="Mga kategorya"></nav>
+</div>
+
+<main id="board"></main>
+
+<footer class="foot">
+  Lahat ng built-in na tunog ay gawa sa code (walang copyright, gumagana kahit offline).
+  Pindutin ang <b>★</b> para sa paborito · <kbd>1</kbd>–<kbd>0</kbd> = unang 10 paborito · <kbd>Esc</kbd> / <kbd>Space</kbd> = STOP lahat
+</footer>
+
+<!-- Add sound dialog -->
+<dialog id="addDlg">
+  <form method="dialog" class="dlg">
+    <div class="dlg-head">
+      <h2>＋ Magdagdag ng Sariling Tunog</h2>
+      <button class="x" value="cancel" aria-label="Isara">✕</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab on" data-tab="upload">📁 Mag-upload ng File</button>
+      <button type="button" class="tab" data-tab="record">🎙️ Mag-record ng Boses</button>
+    </div>
+
+    <div class="pane" data-pane="upload">
+      <label class="drop" id="dropZone">
+        <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.webm" multiple hidden>
+        <span class="big">🎵</span>
+        <b>I-click para pumili ng file</b>
+        <span>o i-drag dito ang MP3 / WAV / M4A / OGG (puwedeng marami)</span>
+      </label>
+    </div>
+
+    <div class="pane" data-pane="record" hidden>
+      <div class="rec">
+        <button type="button" id="recBtn" class="rec-btn" aria-label="Mag-record">●</button>
+        <div>
+          <div id="recTime" class="rec-time">0:00</div>
+          <div id="recHelp" class="muted">Pindutin ang pula para mag-record. Pindutin ulit para ihinto.</div>
+        </div>
+      </div>
+      <div id="recResult" class="rec-result" hidden>
+        <button type="button" id="recPreview" class="btn ghost">▶ Pakinggan</button>
+        <label class="field">Pangalan
+          <input id="recName" type="text" maxlength="40" placeholder="hal. Palakpakan natin sila!">
+        </label>
+        <button type="button" id="recSave" class="btn add">💾 I-save ang Recording</button>
+      </div>
+    </div>
+
+    <div class="row2">
+      <label class="field">Ilagay sa kategorya
+        <select id="addCat"></select>
+      </label>
+      <label class="field">Emoji
+        <input id="addEmoji" type="text" maxlength="8" value="🎵">
+      </label>
+    </div>
+    <div class="emoji-pick" id="emojiPick"></div>
+    <p id="addMsg" class="msg" role="status"></p>
+
+    <details class="sources">
+      <summary>🔎 Saan kukuha ng libreng sound effects?</summary>
+      <ul>
+        <li><a href="https://pixabay.com/sound-effects/" target="_blank" rel="noopener">Pixabay Sound Effects</a>: libre, walang kailangang credit</li>
+        <li><a href="https://mixkit.co/free-sound-effects/" target="_blank" rel="noopener">Mixkit</a>: libre, mataas ang kalidad (hal. crowd cheer, kids yay, laughter)</li>
+        <li><a href="https://freesound.org/" target="_blank" rel="noopener">Freesound</a>: piliin ang lisensyang <b>CC0</b> para walang kailangang credit</li>
+      </ul>
+      <p class="muted">I-download ang MP3, tapos i-upload dito. Awtomatikong tinatanggal ang katahimikan sa simula ng file para tumunog agad.</p>
+    </details>
+  </form>
+</dialog>
+
+<!-- Edit custom sound dialog -->
+<dialog id="editDlg">
+  <form method="dialog" class="dlg">
+    <div class="dlg-head">
+      <h2>✎ I-edit ang Tunog</h2>
+      <button class="x" value="cancel" aria-label="Isara">✕</button>
+    </div>
+    <label class="field">Pangalan <input id="edName" type="text" maxlength="40"></label>
+    <div class="row2">
+      <label class="field">Kategorya <select id="edCat"></select></label>
+      <label class="field">Emoji <input id="edEmoji" type="text" maxlength="8"></label>
+    </div>
+    <label class="field">Lakas ng tunog na ito: <b id="edVolVal">100%</b>
+      <input id="edVol" type="range" min="0" max="200" value="100">
+    </label>
+    <div class="dlg-actions">
+      <button type="button" id="edPreview" class="btn ghost">▶ Pakinggan</button>
+      <button type="button" id="edDelete" class="btn danger">🗑 Burahin</button>
+      <button type="button" id="edSave" class="btn add">💾 I-save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Settings & help dialog -->
+<dialog id="menuDlg">
+  <form method="dialog" class="dlg">
+    <div class="dlg-head">
+      <h2>⚙️ Settings at Tulong</h2>
+      <button class="x" value="cancel" aria-label="Isara">✕</button>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="instantTouch">
+      <span><b>⚡ Instant touch</b> (tablet/phone): tutunog agad pagdampi ng daliri.
+        Kung i-off, tutunog sa pag-angat ng daliri para hindi aksidenteng tumunog habang nag-i-scroll.</span>
+    </label>
+    <h3>⌨️ Mga shortcut</h3>
+    <ul class="help">
+      <li><kbd>Esc</kbd> o <kbd>Space</kbd>: ihinto ang LAHAT ng tunog</li>
+      <li><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>: patugtugin ang unang 10 paborito (★)</li>
+      <li><kbd>/</kbd>: maghanap ng tunog</li>
+      <li>Ang mahahabang tunog (3 segundo pataas): pindutin ulit para ihinto</li>
+    </ul>
+    <h3>💾 Backup ng sariling tunog</h3>
+    <p class="muted">Naka-save ang mga in-upload mo sa browser na ito. Para ilipat sa ibang computer, i-export dito at i-import doon.</p>
+    <div class="dlg-actions left">
+      <button type="button" id="exportBtn" class="btn ghost">⬇ I-export</button>
+      <button type="button" id="importBtn" class="btn ghost">⬆ I-import</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+    <p id="menuMsg" class="msg" role="status"></p>
+    <h3>✅ Bago mag-event</h3>
+    <ul class="help">
+      <li>Buksan ang website bago magsimula at hintaying matapos ang loading. Pagkatapos noon, walang delay ang lahat ng button.</li>
+      <li>Gumamit ng speaker na naka-kable. May sariling delay (0.1–0.3s) ang Bluetooth.</li>
+      <li>I-off ang notifications at i-charge ang laptop/tablet.</li>
+      <li>Ilagay sa ★ Paborito ang mga madalas gamitin.</li>
+    </ul>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/synth.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
